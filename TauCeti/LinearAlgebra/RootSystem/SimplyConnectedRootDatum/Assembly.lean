@@ -415,15 +415,7 @@ def simpleSupportEquivSimplyConnectedBase (t : DynkinType) (ht : t.Valid) :
     ((t.simpleSupportEquivSimplyConnectedBase ht i : Fin t.numRoots)) = t.simpleIndex ht i := by
   simp [simpleSupportEquivSimplyConnectedBase]
 
-/-- The inverse of the Bourbaki numbering sends a simple root to its node, with the same
-zero-based value. -/
-@[simp] theorem coe_simpleSupportEquivSimplyConnectedBase_symm (t : DynkinType) (ht : t.Valid)
-    (k : (t.simplyConnectedBase ht).support) :
-    (((t.simpleSupportEquivSimplyConnectedBase ht).symm k : Fin t.rank) : ℕ) =
-      (k : Fin t.numRoots) := (rfl)
-
 /-- The pinned base has one simple root per Bourbaki node. -/
-@[simp]
 theorem card_support_simplyConnectedBase (t : DynkinType) (ht : t.Valid) :
     (t.simplyConnectedBase ht).support.card = t.rank := by
   classical
