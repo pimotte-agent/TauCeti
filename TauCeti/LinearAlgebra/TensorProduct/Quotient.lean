@@ -157,6 +157,18 @@ theorem exact_lTensor_quotient_span_singleton {R M N : Type*} [CommRing R] [AddC
     rw [smul_sub, ← map_smul, hm, map_sub, ← comp_apply, hab]
     simp
 
+/-- **A linear functional with values in `rR` is `r` times a linear functional** when `r` is
+regular on `R`. -/
+theorem exists_mul_linearMap_eq_of_forall_mem_span_singleton {R M : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] {r : R} (hr : IsSMulRegular R r) (f : M →ₗ[R] R)
+    (hf : ∀ x, f x ∈ Ideal.span {r}) : ∃ χ : M →ₗ[R] R, ∀ x, f x = r * χ x := by
+  choose c hc using fun x ↦ Ideal.mem_span_singleton.1 (hf x)
+  refine ⟨{ toFun := c, map_add' := fun x y ↦ hr ?_, map_smul' := fun s x ↦ hr ?_ }, hc⟩
+  · simp only [smul_eq_mul, mul_add, ← hc, map_add]
+  · simp only [smul_eq_mul, RingHom.id_apply, ← hc, map_smul]
+    rw [hc]
+    ring
+
 /-- **Reductions of a factorization of a regular scalar are dually exact.** Let `a : M → N` and
 `b : N → M` satisfy `a ∘ b = r • id` and `b ∘ a = r • id`, with `r` regular on `R` and `N`
 projective. Then the `R ⧸ (r)`-duals of the reductions of `a` and `b` modulo `r` form an exact
@@ -182,18 +194,9 @@ theorem exact_comp_baseChange_quotient_span_singleton {R M N : Type*} [CommRing 
     have hϕ' (n : N) : Ideal.Quotient.mk _ (ϕ n) = φ (1 ⊗ₜ n) := congr($hϕ n)
     -- Since `φ` kills the image of `a`, the map `ϕ ∘ a` takes values in `rR`, so it is `r` times
     -- a map `χ : M → R`, which is linear because `r` is regular.
-    have hc (x : M) : ∃ c : R, ϕ (a x) = r * c := by
-      refine Ideal.mem_span_singleton.1 ?_
-      rw [← Ideal.Quotient.eq_zero_iff_mem, hϕ']
+    obtain ⟨χ, hc⟩ := exists_mul_linearMap_eq_of_forall_mem_span_singleton hr (ϕ ∘ₗ a) fun x ↦ by
+      rw [← Ideal.Quotient.eq_zero_iff_mem, comp_apply, hϕ']
       simpa using congr($hφ (1 ⊗ₜ x))
-    choose c hc using hc
-    let χ : M →ₗ[R] R :=
-      { toFun := c
-        map_add' x y := hr (by simp only [smul_eq_mul, mul_add, ← hc, map_add])
-        map_smul' s x := hr (by
-          simp only [smul_eq_mul, RingHom.id_apply, ← hc, map_smul]
-          rw [hc]
-          ring) }
     -- From `a ∘ b = r • id`, `r • χ (b n) = ϕ (a (b n)) = r • ϕ n`, so `χ ∘ b = ϕ`.
     have hχ (n : N) : χ (b n) = ϕ n := hr (by
       simp only [smul_eq_mul]
