@@ -126,6 +126,17 @@ private theorem three_mul_mul_lt {ε m : ℝ} (hε : 0 < ε) (hm : 0 ≤ m) :
     div_lt_iff₀ (by positivity)]
   nlinarith
 
+/-- If `e` has norm at most `1`, `a` is `δ`-close to `b` and `e * b` is `δ`-close to `b`, then
+`e * a` is `2 δ`-close to `b`. -/
+private theorem norm_mul_sub_le_two_mul {B : Type*} [NonUnitalSeminormedRing B] {e a b : B}
+    {δ : ℝ} (he : ‖e‖ ≤ 1) (h₁ : ‖a - b‖ ≤ δ) (h₂ : ‖e * b - b‖ ≤ δ) :
+    ‖e * a - b‖ ≤ 2 * δ := by
+  have h : ‖e * (a - b)‖ ≤ δ :=
+    (norm_mul_le _ _).trans (by simpa using mul_le_mul he h₁ (norm_nonneg _) zero_le_one)
+  calc ‖e * a - b‖ = ‖e * (a - b) + (e * b - b)‖ := by rw [mul_sub, sub_add_sub_cancel]
+    _ ≤ δ + δ := (norm_add_le _ _).trans (add_le_add h h₂)
+    _ = 2 * δ := by ring
+
 variable [PartialOrder A] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [OpensMeasurableSpace G]
 
@@ -181,15 +192,8 @@ theorem tendsto_smulRight_mul [IsFiniteMeasureOnCompacts μ] {ι : Type*} {l : F
     refine ⟨r, (hiV (subset_tsupport _ fun h0 => hr (by simp [h0]))).2, t, subset_tsupport _ ht,
       rfl⟩
   · -- `e * α r (g (r⁻¹ * s)) - g s = e * (α r (g (r⁻¹ * s)) - g s) + (e * g s - g s)`.
-    have h1 : ‖e * (α r (g (r⁻¹ * s)) - g s)‖ ≤ δ :=
-      (norm_mul_le _ _).trans (by
-        simpa using mul_le_mul hien (hunif r (hiV hr) s) (norm_nonneg _) zero_le_one)
-    have h2 : ‖e * g s - g s‖ ≤ δ := by
-      simpa [dist_eq_norm, norm_sub_rev] using (hie (g s) (mem_range_self s)).le
-    calc ‖e * α r (g (r⁻¹ * s)) - g s‖ = ‖e * (α r (g (r⁻¹ * s)) - g s) + (e * g s - g s)‖ := by
-          rw [mul_sub, sub_add_sub_cancel]
-      _ ≤ δ + δ := (norm_add_le _ _).trans (add_le_add h1 h2)
-      _ = 2 * δ := by ring
+    refine norm_mul_sub_le_two_mul hien (hunif r (hiV hr) s) ?_
+    simpa [dist_eq_norm, norm_sub_rev] using (hie (g s) (mem_range_self s)).le
 
 /-- **Right approximation.** Let `φ i` be eventually nonnegative real functions of unit integral
 whose supports shrink to the identity, and let `lA` be an increasing approximate unit of `A`.

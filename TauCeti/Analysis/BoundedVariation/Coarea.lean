@@ -109,28 +109,22 @@ section NormedSpace
 variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E} {u : E → ℝ}
 
-/-- **The layer-cake formula for the distributional pairing.** For `u` locally integrable on `Ω`
-and a test vector field `φ` on `Ω`, the pairing of `u` with `div φ` is the integral over all
-levels `t` of the pairings of the superlevel sets `{u > t}`:
-`∫ u div φ = ∫_ℝ (∫_{u > t} div φ) dt`. -/
-theorem integral_divergenceCLM_mul_eq_integral_integral_indicator
-    (hu : LocallyIntegrableOn u Ω μ) (φ : 𝓓(Ω, E)) :
-    ∫ x, divergenceCLM φ x * u x ∂μ =
-      ∫ t, ∫ x, divergenceCLM φ x * {x | t < u x}.indicator 1 x ∂μ := by
-  -- All pairings only see `Ω`, where `u` is a.e. measurable.
-  have hrestrict (w : E → ℝ) :
-      ∫ x, divergenceCLM φ x * w x ∂μ = ∫ x in Ω, divergenceCLM φ x * w x ∂μ := by
-    have := setIntegral_smul_eq_integral_smul (μ := μ) (w := w) (divergenceCLM φ)
-    simp only [smul_eq_mul] at this
-    exact this.symm
+omit [BorelSpace E] [μ.IsAddHaarMeasure] in
+/-- A pairing of `div φ` with any function only sees `Ω`, the support of the test field `φ`. -/
+theorem integral_divergenceCLM_mul_eq_setIntegral (φ : 𝓓(Ω, E)) (w : E → ℝ) :
+    ∫ x, divergenceCLM φ x * w x ∂μ = ∫ x in Ω, divergenceCLM φ x * w x ∂μ := by
+  have := setIntegral_smul_eq_integral_smul (μ := μ) (w := w) (divergenceCLM φ)
+  simp only [smul_eq_mul] at this
+  exact this.symm
+
+omit [μ.IsAddHaarMeasure] in
+/-- The integrand `div φ x * (1_{t < u x} - 1_{t < 0})` on `Ω × ℝ` of the layer-cake formula is
+integrable. Its integral in `t` is `div φ x * u x`. -/
+theorem integrable_divergenceCLM_mul_layer (hu : LocallyIntegrableOn u Ω μ) (φ : 𝓓(Ω, E)) :
+    Integrable (fun p : E × ℝ => divergenceCLM φ p.1 *
+      ((Iio (u p.1)).indicator 1 p.2 - (Iio 0).indicator 1 p.2)) ((μ.restrict Ω).prod volume) := by
   have hu_meas : AEMeasurable u (μ.restrict Ω) := hu.aestronglyMeasurable.aemeasurable
-  have hf_int : Integrable (divergenceCLM φ) (μ.restrict Ω) :=
-    ((divergenceCLM φ).integrable ((locallyIntegrable_const 1).locallyIntegrableOn _)).integrableOn
-  have hf0 : ∫ x in Ω, divergenceCLM φ x ∂μ = 0 := by
-    simpa using (hrestrict 1).symm.trans (by simpa using integral_divergenceCLM_eq_zero (μ := μ) φ)
-  -- The integrand `div φ x * (1_{t < u x} - 1_{t < 0})` on `Ω × ℝ`; its integral in `t` is
-  -- `div φ x * u x`.
-  let G : E × ℝ → ℝ := fun p =>
+  set G : E × ℝ → ℝ := fun p =>
     divergenceCLM φ p.1 * ((Iio (u p.1)).indicator 1 p.2 - (Iio 0).indicator 1 p.2)
   have hGm : AEStronglyMeasurable G ((μ.restrict Ω).prod volume) := by
     have hlt : NullMeasurableSet {p : E × ℝ | p.2 < u p.1} ((μ.restrict Ω).prod volume) :=
@@ -148,6 +142,27 @@ theorem integral_divergenceCLM_mul_eq_integral_integral_indicator
       (integrable_indicator_Iio_sub_indicator_Iio_zero (u x)).const_mul (divergenceCLM φ x), ?_⟩
     simp_rw [G, norm_mul, integral_const_mul]
     simpa using (TestFunction.integrable_smul (divergenceCLM φ) hu).integrableOn.norm
+  exact hG
+
+/-- **The layer-cake formula for the distributional pairing.** For `u` locally integrable on `Ω`
+and a test vector field `φ` on `Ω`, the pairing of `u` with `div φ` is the integral over all
+levels `t` of the pairings of the superlevel sets `{u > t}`:
+`∫ u div φ = ∫_ℝ (∫_{u > t} div φ) dt`. -/
+theorem integral_divergenceCLM_mul_eq_integral_integral_indicator
+    (hu : LocallyIntegrableOn u Ω μ) (φ : 𝓓(Ω, E)) :
+    ∫ x, divergenceCLM φ x * u x ∂μ =
+      ∫ t, ∫ x, divergenceCLM φ x * {x | t < u x}.indicator 1 x ∂μ := by
+  have hrestrict := integral_divergenceCLM_mul_eq_setIntegral (μ := μ) (Ω := Ω) φ
+  have hu_meas : AEMeasurable u (μ.restrict Ω) := hu.aestronglyMeasurable.aemeasurable
+  have hf_int : Integrable (divergenceCLM φ) (μ.restrict Ω) :=
+    ((divergenceCLM φ).integrable ((locallyIntegrable_const 1).locallyIntegrableOn _)).integrableOn
+  have hf0 : ∫ x in Ω, divergenceCLM φ x ∂μ = 0 := by
+    simpa using (hrestrict 1).symm.trans (by simpa using integral_divergenceCLM_eq_zero (μ := μ) φ)
+  -- The integrand `div φ x * (1_{t < u x} - 1_{t < 0})` on `Ω × ℝ`; its integral in `t` is
+  -- `div φ x * u x`.
+  let G : E × ℝ → ℝ := fun p =>
+    divergenceCLM φ p.1 * ((Iio (u p.1)).indicator 1 p.2 - (Iio 0).indicator 1 p.2)
+  have hG : Integrable G ((μ.restrict Ω).prod volume) := integrable_divergenceCLM_mul_layer hu φ
   calc ∫ x, divergenceCLM φ x * u x ∂μ = ∫ x in Ω, ∫ t, G (x, t) ∂volume ∂μ := by
         rw [hrestrict]
         simp_rw [G, integral_const_mul, integral_indicator_Iio_sub_indicator_Iio_zero]
@@ -197,6 +212,35 @@ private theorem totalVariationOn_smoothTransition_comp (hu : LocallyLipschitzOn 
     mul_comm, eNorm_smul,
     Real.eNorm_of_nonneg (mul_nonneg hc Real.smoothTransition.monotone.deriv_nonneg)]
 
+/-- The smoothed superlevel function differs from the indicator of `{f > t}` by at most `1`. -/
+private theorem enorm_smoothTransition_sub_indicator_le_one {X : Type*} (f : X → ℝ) (t c : ℝ)
+    (x : X) :
+    ‖Real.smoothTransition (c * (f x - t)) - {x | t < f x}.indicator (1 : X → ℝ) x‖ₑ ≤ 1 := by
+  have h0 := Real.smoothTransition.nonneg (c * (f x - t))
+  have h1 := Real.smoothTransition.le_one (c * (f x - t))
+  have hi : {x | t < f x}.indicator (1 : X → ℝ) x ∈ Icc 0 1 := by
+    by_cases hxt : t < f x <;> simp [hxt]
+  rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_one]
+  exact abs_sub_le_iff.2 ⟨by linarith [hi.1], by linarith [hi.2]⟩
+
+/-- The smoothed superlevel functions `ψ ((n + 1) (f - t))` converge pointwise to the indicator
+of `{f > t}`. -/
+private theorem tendsto_enorm_smoothTransition_sub_indicator {X : Type*} (f : X → ℝ) (t : ℝ)
+    (x : X) :
+    Tendsto (fun n : ℕ => ‖Real.smoothTransition (((n : ℝ) + 1) * (f x - t)) -
+      {x | t < f x}.indicator (1 : X → ℝ) x‖ₑ) atTop (𝓝 0) := by
+  refine tendsto_const_nhds.congr' ?_
+  by_cases hxt : t < f x
+  · have htop : Tendsto (fun n : ℕ => ((n : ℝ) + 1) * (f x - t)) atTop atTop :=
+      (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).atTop_mul_const
+        (sub_pos.2 hxt)
+    filter_upwards [htop.eventually_ge_atTop 1] with n hn
+    simp [Real.smoothTransition.one_of_one_le hn, hxt]
+  · refine .of_forall fun n => ?_
+    have hle : ((n : ℝ) + 1) * (f x - t) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.2 (not_lt.1 hxt))
+    simp [Real.smoothTransition.zero_of_nonpos hle, hxt]
+
 /-- The indicator of `{u > t}` is the pointwise limit of the smoothed superlevel functions
 `ψ ((n + 1) (u - t))`, so by lower semicontinuity their variations bound the perimeter of
 `{u > t}`. -/
@@ -228,24 +272,8 @@ private theorem perimeter_le_liminf_totalVariationOn_smoothTransition_comp
     (fun n => .of_forall fun x => ?_) (by simpa using hK.measure_lt_top.ne)
     (.of_forall fun x => ?_)
   · simpa using hlim
-  · have h0 := Real.smoothTransition.nonneg (((n : ℝ) + 1) * (u x - t))
-    have h1 := Real.smoothTransition.le_one (((n : ℝ) + 1) * (u x - t))
-    have hi : {x | t < u x}.indicator (1 : E → ℝ) x ∈ Icc 0 1 := by
-      by_cases hxt : t < u x <;> simp [hxt]
-    dsimp only
-    rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_one]
-    exact abs_sub_le_iff.2 ⟨by linarith [hi.1], by linarith [hi.2]⟩
-  · refine tendsto_const_nhds.congr' ?_
-    by_cases hxt : t < u x
-    · have htop : Tendsto (fun n : ℕ => ((n : ℝ) + 1) * (u x - t)) atTop atTop :=
-        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).atTop_mul_const
-          (sub_pos.2 hxt)
-      filter_upwards [htop.eventually_ge_atTop 1] with n hn
-      simp [Real.smoothTransition.one_of_one_le hn, hxt]
-    · refine .of_forall fun n => ?_
-      have hle : ((n : ℝ) + 1) * (u x - t) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.2 (not_lt.1 hxt))
-      simp [Real.smoothTransition.zero_of_nonpos hle, hxt]
+  · exact enorm_smoothTransition_sub_indicator_le_one u t _ x
+  · exact tendsto_enorm_smoothTransition_sub_indicator u t x
 
 /-- **The coarea formula for locally Lipschitz functions.** If `u` is locally Lipschitz on `Ω`,
 in particular if it is `C¹` there, then against an additive Haar measure the perimeters of its

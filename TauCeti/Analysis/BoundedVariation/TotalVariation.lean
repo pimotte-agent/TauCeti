@@ -209,27 +209,14 @@ theorem totalVariationOn_sup_le [OpensMeasurableSpace E]
     (by rwa [iSup_bool_eq])
   rwa [iSup_bool_eq, tsum_fintype, Fintype.sum_bool, Bool.cond_true, Bool.cond_false] at h
 
-/-- **Additivity on disjoint open sets.** For `u` locally integrable on `Ω ∪ Ω'` with `Ω` and `Ω'`
-disjoint, `|Du|(Ω ∪ Ω') = |Du|(Ω) + |Du|(Ω')`. -/
-theorem totalVariationOn_sup_of_disjoint [OpensMeasurableSpace E]
-    (hu : LocallyIntegrableOn u (Ω ⊔ Ω') μ) (h : Disjoint Ω Ω') :
-    totalVariationOn μ (Ω ⊔ Ω') u = totalVariationOn μ Ω u + totalVariationOn μ Ω' u := by
-  refine le_antisymm (totalVariationOn_sup_le hu) ?_
-  rw [totalVariationOn_def (Ω := Ω), totalVariationOn_def (Ω := Ω')]
-  simp only [iSup_subtype']
-  have : Nonempty {φ : 𝓓(Ω, E) // ∀ x, ‖φ x‖ ≤ 1} := ⟨⟨0, by simp⟩⟩
-  have : Nonempty {φ : 𝓓(Ω', E) // ∀ x, ‖φ x‖ ≤ 1} := ⟨⟨0, by simp⟩⟩
-  refine ENNReal.iSup_add_iSup_le fun ⟨φ₁, h₁⟩ ⟨φ₂, h₂⟩ => ?_
-  have h₁Ω : tsupport φ₁ ⊆ (Ω ⊔ Ω' : Opens E) := φ₁.tsupport_subset.trans (by simp)
-  have h₂Ω : tsupport φ₂ ⊆ (Ω ⊔ Ω' : Opens E) := φ₂.tsupport_subset.trans (by simp)
-  -- If one pairing is negative, the other one alone is admissible on `Ω ∪ Ω'`.
-  rcases le_total (∫ x, divergenceCLM φ₁ x * u x ∂μ) 0 with ha₁ | ha₁
-  · rw [ENNReal.ofReal_of_nonpos ha₁, zero_add]
-    exact ofReal_integral_le_totalVariationOn_of_tsupport_subset φ₂ h₂ h₂Ω
-  rcases le_total (∫ x, divergenceCLM φ₂ x * u x ∂μ) 0 with ha₂ | ha₂
-  · rw [ENNReal.ofReal_of_nonpos ha₂, add_zero]
-    exact ofReal_integral_le_totalVariationOn_of_tsupport_subset φ₁ h₁ h₁Ω
-  -- Otherwise the sum of the two fields is admissible, as their supports are disjoint.
+/-- If two test fields with disjoint supports have nonnegative pairings with `u`, then the sum of
+the pairings is at most the total variation on the union of their domains. -/
+theorem ofReal_integral_add_le_totalVariationOn_sup_of_disjoint [OpensMeasurableSpace E]
+    (hu : LocallyIntegrableOn u (Ω ⊔ Ω') μ) (h : Disjoint Ω Ω') (φ₁ : 𝓓(Ω, E)) (φ₂ : 𝓓(Ω', E))
+    (h₁ : ∀ x, ‖φ₁ x‖ ≤ 1) (h₂ : ∀ x, ‖φ₂ x‖ ≤ 1)
+    (ha₁ : 0 ≤ ∫ x, divergenceCLM φ₁ x * u x ∂μ) (ha₂ : 0 ≤ ∫ x, divergenceCLM φ₂ x * u x ∂μ) :
+    ENNReal.ofReal (∫ x, divergenceCLM φ₁ x * u x ∂μ) +
+      ENNReal.ofReal (∫ x, divergenceCLM φ₂ x * u x ∂μ) ≤ totalVariationOn μ (Ω ⊔ Ω') u := by
   let φ₁' : 𝓓(Ω ⊔ Ω', E) := monoCLM ℝ φ₁
   let φ₂' : 𝓓(Ω ⊔ Ω', E) := monoCLM ℝ φ₂
   let φ : 𝓓(Ω ⊔ Ω', E) := φ₁' + φ₂'
@@ -252,6 +239,28 @@ theorem totalVariationOn_sup_of_disjoint [OpensMeasurableSpace E]
   rw [integral_add]
   · simpa [φ₁', divergenceCLM_monoCLM le_sup_left] using hint (divergenceCLM φ₁')
   · simpa [φ₂', divergenceCLM_monoCLM le_sup_right] using hint (divergenceCLM φ₂')
+
+/-- **Additivity on disjoint open sets.** For `u` locally integrable on `Ω ∪ Ω'` with `Ω` and `Ω'`
+disjoint, `|Du|(Ω ∪ Ω') = |Du|(Ω) + |Du|(Ω')`. -/
+theorem totalVariationOn_sup_of_disjoint [OpensMeasurableSpace E]
+    (hu : LocallyIntegrableOn u (Ω ⊔ Ω') μ) (h : Disjoint Ω Ω') :
+    totalVariationOn μ (Ω ⊔ Ω') u = totalVariationOn μ Ω u + totalVariationOn μ Ω' u := by
+  refine le_antisymm (totalVariationOn_sup_le hu) ?_
+  rw [totalVariationOn_def (Ω := Ω), totalVariationOn_def (Ω := Ω')]
+  simp only [iSup_subtype']
+  have : Nonempty {φ : 𝓓(Ω, E) // ∀ x, ‖φ x‖ ≤ 1} := ⟨⟨0, by simp⟩⟩
+  have : Nonempty {φ : 𝓓(Ω', E) // ∀ x, ‖φ x‖ ≤ 1} := ⟨⟨0, by simp⟩⟩
+  refine ENNReal.iSup_add_iSup_le fun ⟨φ₁, h₁⟩ ⟨φ₂, h₂⟩ => ?_
+  have h₁Ω : tsupport φ₁ ⊆ (Ω ⊔ Ω' : Opens E) := φ₁.tsupport_subset.trans (by simp)
+  have h₂Ω : tsupport φ₂ ⊆ (Ω ⊔ Ω' : Opens E) := φ₂.tsupport_subset.trans (by simp)
+  -- If one pairing is negative, the other one alone is admissible on `Ω ∪ Ω'`.
+  rcases le_total (∫ x, divergenceCLM φ₁ x * u x ∂μ) 0 with ha₁ | ha₁
+  · rw [ENNReal.ofReal_of_nonpos ha₁, zero_add]
+    exact ofReal_integral_le_totalVariationOn_of_tsupport_subset φ₂ h₂ h₂Ω
+  rcases le_total (∫ x, divergenceCLM φ₂ x * u x ∂μ) 0 with ha₂ | ha₂
+  · rw [ENNReal.ofReal_of_nonpos ha₂, add_zero]
+    exact ofReal_integral_le_totalVariationOn_of_tsupport_subset φ₁ h₁ h₁Ω
+  exact ofReal_integral_add_le_totalVariationOn_sup_of_disjoint hu h φ₁ φ₂ h₁ h₂ ha₁ ha₂
 
 /-- The total variation of `-u` is that of `u`. -/
 @[simp]
